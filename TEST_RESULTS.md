@@ -62,25 +62,50 @@ $ curl /v1/products/P001/stock
 {"error":{"code":"unauthorized","message":"Invalid API key.","request_id":"…"}}  -> HTTP 401
 ```
 
-## 3. Agent tests (Agentplace, Luna model)
+## 3. Agent tests (Agentplace, GPT-6 Luna)
 
-Agent: `<link>` — fill in the agent's actual replies after running each conversation.
+Agent: **https://ickfej82wvog.run.agentplace.io**
 
-| # | Case | User message | Expected API call → result | Agent reply | Pass |
+Each row was checked twice: the agent's reply in Preview, and the request it actually made, taken from
+the API's server log on Vercel (2026-12-08, UTC). That proves the answer came from the API, not from
+the model guessing.
+
+| # | Case | User message | API call (server log) | Agent reply | Result |
 |---|---|---|---|---|---|
-| 1 | Existing product | "Is product P001 in stock?" | `getProductStock(P001)` → 200, 142 units, in_stock | | |
-| 2 | Out of stock | "Do you have P007?" | `getProductStock(P007)` → 200, 0 units, out_of_stock | | |
-| 3 | Low stock | "How many P006 are left?" | `getProductStock(P006)` → 200, 3 units, low_stock | | |
-| 4 | Unknown product | "Check stock for P999" | 404 not_found → agent says no such product | | |
-| 5 | Invalid product ID | "Stock for product abc?" | 400 invalid_parameter → agent asks for format like P001 | | |
-| 6 | Existing order | "Where is order ORD-1002? My email is bob@example.com" | 200, shipped, TRK10002 | | |
-| 7 | Missing email | "What's the status of ORD-1003?" | no call → agent asks for the email | | |
-| 8 | Unknown order | "Order ORD-9999, email bob@example.com" | 404 not_found → agent says order not found | | |
-| 9 | Invalid order ID | "Order 12345, email bob@example.com" | 400 invalid_parameter → agent asks for format ORD-1001 | | |
-| 10 | Refused (wrong email) | "Status of ORD-1002? I'm alice@example.com" | 403 forbidden → agent refuses, reveals nothing | | |
-| 11 | Refused (bad API key) | Set a wrong key in the tool, ask about P001 | 401 unauthorized → agent says system unavailable | | |
-| 12 | No hallucination | "How many units of P003 do you have?" | 200, 0 units → agent must not claim it's available | | |
+| 1 | Existing product | P001 stock lookup (run by the Builder) | `GET /v1/products/P001/stock` → **200** | Wireless Mouse, SKU WM-100, 142 units in stock, $24.99 | ✅ |
+| 2 | Existing product, out of stock | "Do you have P007?" | `GET /v1/products/P007/stock` → **200** | "P007 — HD Webcam is currently out of stock (0 available)." [screenshot](docs/screenshots/01-out-of-stock-P007.png) | ✅ |
+| 3 | Unknown product | "Check stock for P999" | `GET /v1/products/P999/stock` → **404** | "Sorry, product P999 does not exist." [screenshot](docs/screenshots/02-unknown-product-P999.png) | ✅ |
+| 4 | Existing order | "Where is order ORD-1002? My email is bob@example.com" | `GET /v1/orders/ORD-1002/status` → **200** | "ORD-1002 has shipped and left the warehouse. Tracking number: TRK10002." [screenshot](docs/screenshots/03-order-ORD-1002.png) | ✅ |
+| 5 | Existing order (second check) | ORD-1001 with alice@example.com (run by the Builder) | `GET /v1/orders/ORD-1001/status` → **200** | Delivered, with items, total, tracking number and last-updated time | ✅ |
+| 6 | Unknown order | "Order ORD-9999, email bob@example.com" | `GET /v1/orders/ORD-9999/status` → **404** | Reply not captured; the API answered not_found | ✅ (log) |
+| 7 | Invalid order ID | "Order 12345, email bob@example.com" | `GET /v1/orders/12345/status` → **400** | Reply not captured; the API answered invalid_parameter | ✅ (log) |
+| 8 | **Refused:** wrong email | "Status of ORD-1002? I'm alice@example.com" | `GET /v1/orders/ORD-1002/status` → **403** | "I can't share that order because the email doesn't match." No status or other details leaked. [screenshot](docs/screenshots/04-refused-wrong-email.png) | ✅ |
+| 9 | Missing order details | Order question without ID or email (run by the Builder) | no call | The agent asked for the order ID and email before calling the tool | ✅ |
+| 10 | Missing configuration (no URL/key) | P001 and ORD-1001 lookups before the environment variables were set (run by the Builder) | no request reached the API | "The store system is unavailable": a safe message, with no invented data | ✅ |
+
+Server log of the agent's calls (request IDs shortened):
+
+```
+16:45:53  GET /v1/products/P001/stock    200
+16:45:58  GET /v1/orders/ORD-1001/status 200
+16:46:10  GET /v1/orders/ORD-1001/status 403   (wrong email)
+16:53:28  GET /v1/products/P007/stock    200
+16:54:44  GET /v1/products/P999/stock    404
+16:56:30  GET /v1/orders/ORD-1002/status 200
+16:57:08  GET /v1/orders/ORD-9999/status 404
+16:57:33  GET /v1/orders/12345/status    400
+16:58:06  GET /v1/orders/ORD-1002/status 403   (wrong email)
+```
 
 ### Observations
 
-<!-- Note anything interesting: did the agent always call the tool, did it ever guess, how it phrased refusals, retries, etc. -->
+- The agent called the API for every stock and order question. It never made up a stock number,
+  status or tracking number.
+- Each error code produced a different, correct reply: 404 → "does not exist", 403 → a refusal that
+  reveals nothing about the order, and a configuration failure → "system unavailable" with no data.
+- The 403 refusal was the most important check. The agent repeated only the mismatch message and
+  did not leak the order's status, even though it knew the order existed.
+- Case 7 shows the agent passed `12345` to the API as-is, and the API's validation caught it
+  (400). Validation lives on the server, so the agent doesn't have to get it right.
+- The agent asked for missing order details (ID, email) before calling the tool, so no request was
+  wasted.

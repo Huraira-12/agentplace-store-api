@@ -3,7 +3,7 @@
 A small, dependency-free Node.js service with 10 sample products and 10 sample orders, and a store
 agent built on Agentplace (Luna model) that uses it to answer stock and order questions.
 
-- **Agent:** `<link to the Agentplace agent>`
+- **Agent:** https://ickfej82wvog.run.agentplace.io (Agentplace, GPT-6 Luna)
 - **API:** https://agentplace-store-api-opal.vercel.app — OpenAPI spec at https://agentplace-store-api-opal.vercel.app/openapi.json
 - **Test results:** [TEST_RESULTS.md](TEST_RESULTS.md)
 
@@ -110,4 +110,5 @@ api/index.js       entry point for Vercel
 test/api.test.js   automated tests (node --test)
 agent/             agent instructions
 TEST_RESULTS.md    API and agent test results
+docs/screenshots/  agent replies from Agentplace Preview
 ```
