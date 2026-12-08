@@ -4,7 +4,7 @@ A small, dependency-free Node.js service with 10 sample products and 10 sample o
 agent built on Agentplace (Luna model) that uses it to answer stock and order questions.
 
 - **Agent:** `<link to the Agentplace agent>`
-- **API:** `<deployed URL>` — OpenAPI spec at `<deployed URL>/openapi.json`
+- **API:** https://agentplace-store-api-opal.vercel.app — OpenAPI spec at https://agentplace-store-api-opal.vercel.app/openapi.json
 - **Test results:** [TEST_RESULTS.md](TEST_RESULTS.md)
 
 ## Endpoints
@@ -68,10 +68,10 @@ On Windows PowerShell: `$env:API_KEY="dev-key"; npm start`.
 1. On vercel.com: **Add New → Project**, import this GitHub repo (no build settings needed;
    `vercel.json` routes every request to `api/index.js`).
 2. Add environment variables `API_KEY` (a long random string) and `PUBLIC_URL`
-   (e.g. `https://agentplace-store-api.vercel.app`), then deploy.
+   (optional; defaults to the request host), then deploy.
 3. Check `https://<url>/health`.
 
-Any Node host also works (Render via `render.yaml`, Railway, a VPS): run `node src/server.js`
+Any Node host also works (Render, Railway, a VPS): run `node src/server.js`
 with `API_KEY` and `PORT` set.
 
 ## Agent setup (Agentplace)

@@ -97,7 +97,7 @@ export function createApp({ apiKey, publicUrl = '' }) {
       if (path === '/health') {
         send(res, 200, { status: 'ok' });
       } else if (path === '/openapi.json') {
-        send(res, 200, buildOpenApi(publicUrl || `http://${req.headers.host}`));
+        send(res, 200, buildOpenApi(publicUrl || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`));
       } else if ((m = path.match(/^\/v1\/products\/([^/]+)\/stock$/))) {
         authorize(req, apiKey);
         send(res, 200, getStock(m[1]));

@@ -23,39 +23,43 @@
 ℹ tests 15  pass 15  fail 0
 ```
 
-## 2. Manual API checks (curl against the running server)
+## 2. Live API checks
+
+Against the deployed service `https://agentplace-store-api-opal.vercel.app` (API key redacted; the two 401 cases send no key and a wrong key).
 
 ```
-$ curl -H "Authorization: Bearer demo-key" http://localhost:3123/v1/products/P001/stock
+$ curl /health
+{"status":"ok"}  -> HTTP 200
+
+$ curl /v1/products/P001/stock
 {"product_id":"P001","name":"Wireless Mouse","sku":"WM-100","price":24.99,"quantity":142,"availability":"in_stock"}  -> HTTP 200
 
-$ curl -H "Authorization: Bearer demo-key" http://localhost:3123/v1/products/P007/stock
+$ curl /v1/products/P007/stock
 {"product_id":"P007","name":"HD Webcam","sku":"WC-700","price":59,"quantity":0,"availability":"out_of_stock"}  -> HTTP 200
 
-$ curl -H "Authorization: Bearer demo-key" http://localhost:3123/v1/products/P999/stock
+$ curl /v1/products/P999/stock
 {"error":{"code":"not_found","message":"No product with ID P999.","request_id":"…"}}  -> HTTP 404
 
-$ curl -H "Authorization: Bearer demo-key" http://localhost:3123/v1/products/abc/stock
+$ curl /v1/products/abc/stock
 {"error":{"code":"invalid_parameter","message":"\"abc\" is not a valid product ID. Expected format like P001.","request_id":"…"}}  -> HTTP 400
 
-$ curl -H "Authorization: Bearer demo-key" http://localhost:3123/v1/orders/ORD-1002/status?email=bob@example.com
+$ curl /v1/orders/ORD-1002/status?email=bob@example.com
 {"order_id":"ORD-1002","status":"shipped","status_description":"The order has left the warehouse.","items":[{"product_id":"P004","name":"27\" 4K Monitor"}],"total":329,"tracking_number":"TRK10002","last_updated":"2026-12-05T08:30:00Z"}  -> HTTP 200
 
-$ curl -H "Authorization: Bearer demo-key" http://localhost:3123/v1/orders/ORD-9999/status?email=bob@example.com
+$ curl /v1/orders/ORD-9999/status?email=bob@example.com
 {"error":{"code":"not_found","message":"No order with ID ORD-9999.","request_id":"…"}}  -> HTTP 404
 
-$ curl -H "Authorization: Bearer demo-key" http://localhost:3123/v1/orders/12345/status?email=bob@example.com
+$ curl /v1/orders/12345/status?email=bob@example.com
 {"error":{"code":"invalid_parameter","message":"\"12345\" is not a valid order ID. Expected format like ORD-1001.","request_id":"…"}}  -> HTTP 400
 
-$ curl -H "Authorization: Bearer demo-key" http://localhost:3123/v1/orders/ORD-1002/status?email=alice@example.com
+$ curl /v1/orders/ORD-1002/status?email=alice@example.com
 {"error":{"code":"forbidden","message":"The email does not match this order. Order details can only be shared with the customer who placed it.","request_id":"…"}}  -> HTTP 403
 
-$ curl http://localhost:3123/v1/products/P001/stock
+$ curl /v1/products/P001/stock
 {"error":{"code":"unauthorized","message":"Missing API key. Send \"Authorization: Bearer <key>\" or \"X-API-Key: <key>\".","request_id":"…"}}  -> HTTP 401
 
-$ curl -H "Authorization: Bearer wrong" http://localhost:3123/v1/products/P001/stock
+$ curl /v1/products/P001/stock
 {"error":{"code":"unauthorized","message":"Invalid API key.","request_id":"…"}}  -> HTTP 401
-
 ```
 
 ## 3. Agent tests (Agentplace, Luna model)
