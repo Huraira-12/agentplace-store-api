@@ -1,0 +1,13 @@
+{
+  "name": "agentplace-store-api",
+  "version": "1.0.0",
+  "description": "Small store API (stock levels, order status) for an Agentplace agent",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

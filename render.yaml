@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: store-api
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node src/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: API_KEY
+        generateValue: true
+      - key: PUBLIC_URL
+        sync: false
