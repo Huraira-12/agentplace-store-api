@@ -63,14 +63,16 @@ curl -H "Authorization: Bearer dev-key" http://localhost:3000/v1/products/P001/s
 
 On Windows PowerShell: `$env:API_KEY="dev-key"; npm start`.
 
-## Deploy (Render, free tier)
+## Deploy (Vercel, free tier)
 
-1. Push this repo to GitHub.
-2. On Render: **New → Blueprint**, pick the repo (uses `render.yaml`). `API_KEY` is generated for you.
-3. Set `PUBLIC_URL` to the service URL, e.g. `https://store-api-xxxx.onrender.com`.
-4. Check `https://<url>/health`.
+1. On vercel.com: **Add New → Project**, import this GitHub repo (no build settings needed;
+   `vercel.json` routes every request to `api/index.js`).
+2. Add environment variables `API_KEY` (a long random string) and `PUBLIC_URL`
+   (e.g. `https://agentplace-store-api.vercel.app`), then deploy.
+3. Check `https://<url>/health`.
 
-Any Node host works (Railway, Fly.io, a VPS): run `node src/server.js` with `API_KEY` and `PORT` set.
+Any Node host also works (Render via `render.yaml`, Railway, a VPS): run `node src/server.js`
+with `API_KEY` and `PORT` set.
 
 ## Agent setup (Agentplace)
 
@@ -103,7 +105,8 @@ Any Node host works (Railway, Fly.io, a VPS): run `node src/server.js` with `API
 src/data.js        sample products and orders
 src/app.js         routing, auth, validation, handlers
 src/openapi.js     OpenAPI spec served at /openapi.json
-src/server.js      entry point
+src/server.js      entry point (Node server)
+api/index.js       entry point for Vercel
 test/api.test.js   automated tests (node --test)
 agent/             agent instructions
 TEST_RESULTS.md    API and agent test results
